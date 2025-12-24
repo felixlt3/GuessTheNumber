@@ -1,0 +1,356 @@
+import java.util.ArrayList;
+import java.util.Random;
+import java.util.Scanner;
+
+/**
+ * ============================================================
+ * Guess the Number Games + Odd/Even Checker (Java Touchstone)
+ * ============================================================
+ * Original concept and first implementation written by Felix Turner in Python.
+ * This is the Java console version for Sophia Learning Java Touchstone.
+ *
+ * FEATURES (Main Menu):
+ * 1) User tries to guess a computer-generated number (1–10) with 5 attempts.
+ * 2) Computer tries to guess the user's number (1–10) with 5 attempts (random guesses).
+ * 3) Check if a number is odd or even.
+ * 4) Exit the program.
+ *
+ * OOP REQUIREMENTS COVERED:
+ * - Uses a separate class (GuessGame) with private fields and a constructor.
+ * - Encapsulation through private variables and getter methods.
+ * - Methods to perform behaviors (makeGuess, getGuesses, etc.).
+ *
+ * NOTE:
+ * - If the user presses Enter at the name prompt, it defaults to "User".
+ */
+public class GuessNumberOddEvenTouchstone {
+// input.nextLine()
+// safeNextLine(input, "") 
+    // Scanner for keyboard input
+    private static final Scanner input = new Scanner(System.in);
+
+    // Random generator for option #2 (computer guesses user number)
+    private static final Random random = new Random();
+
+    // Stores the user's name (defaults to "User" if blank)
+    private static String name = "User";
+
+    public static void main(String[] args) {
+        // Greeting + Name prompt (defaults to "User" if user presses Enter)
+        System.out.println("\n        Welcome to the guess the number games written by Felix Turner:\n");
+        System.out.println("\n            Greetings, user, please tell me who you are?\n");
+        System.out.print("            Enter your name: ");
+
+        String entered = input.nextLine();
+        if (entered.trim().isEmpty()) {
+            name = "User";
+        } else {
+            name = entered.trim();
+        }
+
+        // Start the main menu loop
+        mainMenuLoop();
+
+        // Close scanner at end
+        input.close();
+    }
+
+    /**
+     * Displays the main menu (same wording/structure as original Python version).
+     */
+    private static void displayMenu() {
+        System.out.println("\n                              Main Menu");
+        System.out.println("\nWhat would you like to do, " + name + "?\n");
+        System.out.println("1. Try to guess a computer generated number, between 1-10; or:");
+        System.out.println("2. See if the computer can guess your number: between 1-10:");
+        System.out.println("3. Check a number to see if it's odd or even:");
+        System.out.println("4. Exit:\n");
+    }
+
+    /**
+     * Main loop that keeps showing the menu until the user chooses Exit.
+     * Includes input validation using try/catch for non-numeric entries.
+     */
+    private static void mainMenuLoop() {
+        while (true) {
+            displayMenu();
+            System.out.print("\nEnter your choice: ");
+            String choiceRaw = input.nextLine().trim();
+
+            try {
+                int choice = Integer.parseInt(choiceRaw);
+
+                if (choice == 1) {
+                    option1_UserGuesses();
+                } else if (choice == 2) {
+                    option2_ComputerGuesses();
+                } else if (choice == 3) {
+                    option3_OddEven();
+                } else if (choice == 4) {
+                    System.out.println("\nThank's for playing the guessing games.\n");
+                    break;
+                } else {
+                    System.out.println("\nThat is not a valid entry.\n");
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("\nThat is not a valid input.\n");
+            }
+        }
+    }
+
+    // ============================================================
+    // OPTION 1: User guesses a computer-generated number (1–10)
+    // ============================================================
+    private static void option1_UserGuesses() {
+        System.out.println("\n          This is where you try to guess the number!\n");
+        System.out.println("     You will get 5 guesses to guess the number I have randomly selected!");
+
+        // Create a GuessGame object (OOP requirement)
+        GuessGame game = new GuessGame(5); // 5 attempts, secret number 1–10
+
+        int attemptsUsed = 0;
+        int displayCount = 1;
+        int remaining = game.getMaxAttempts();
+
+        while (attemptsUsed < game.getMaxAttempts()) {
+            System.out.println("\nThis is guess number " + displayCount + ": You have " + remaining + " more to go.");
+            System.out.print("\n     Please guess a number between 1 and 10: ");
+
+            String guessRaw = input.nextLine().trim();
+            Integer guessNum = tryParseInt(guessRaw);
+
+            // If user typed something not a number, warn (does NOT count as an attempt)
+            if (guessNum == null) {
+                System.out.println("\n     Please enter numbers only, no letters!\n");
+                game.addRawEntry(guessRaw); // store the raw entry for history (optional)
+                continue;
+            }
+
+            // If out of range, warn (counts as an attempt like the Python version did)
+            if (guessNum < 1 || guessNum > 10) {
+                System.out.println("\nThat number is out of range\n");
+                game.addGuess(guessNum); // record it
+                attemptsUsed++;
+                displayCount++;
+                remaining--;
+                continue;
+            }
+
+            // Valid guess: record it and evaluate it
+            String result = game.makeGuess(guessNum);
+
+            if (result.equals("Too low")) {
+                System.out.println("\n          That guess is too low");
+                attemptsUsed++;
+                displayCount++;
+                remaining--;
+            } else if (result.equals("Too high")) {
+                System.out.println("\n          That guess is too high");
+                attemptsUsed++;
+                displayCount++;
+                remaining--;
+            } else {
+                // Correct
+                if (attemptsUsed == 0) {
+                    System.out.println("\n              You got it " + name + ", on your first attempt! Way to go!\n");
+                } else {
+                    System.out.println("\n              Way to go, " + name + ", you got it in " + (attemptsUsed + 1) + " attempts!\n");
+                }
+                System.out.println("                   The correct number was indeed " + game.getSecretNumber());
+                System.out.println("\n         Your entries were: " + game.getGuesses() + "\n");
+                pressEnterToContinue();
+                return;
+            }
+        }
+
+        // Used all attempts
+        System.out.println("\n   Sorry " + name + " but you have used up your 5 attempts to guess the number.\n");
+        System.out.println("              The correct number was " + game.getSecretNumber() + "\n");
+        System.out.println("          Your entries were: " + game.getGuesses() + "\n");
+        pressEnterToContinue();
+    }
+
+    // ============================================================
+    // OPTION 2: Computer guesses the user's number (random guesses)
+    // ============================================================
+    private static void option2_ComputerGuesses() {
+        System.out.println("\nThis is where the computer tries to guess your number.\n");
+        System.out.println("The computer will only be allowed 5 attempts to guess your number.\n");
+        System.out.print("          Enter your number please, between 1-10: ");
+
+        String xRaw = input.nextLine().trim();
+        Integer x = tryParseInt(xRaw);
+
+        if (x == null) {
+            System.out.println("\nThat is not a valid input.\n");
+            return;
+        }
+
+        if (x < 1 || x > 10) {
+            System.out.println("\nThat number is out of range\n");
+            return;
+        }
+
+        ArrayList<Integer> computerGuesses = new ArrayList<>();
+        String compick = "first";
+        int attemptNumber = 1; // for display
+        int attemptsUsed = 0;
+
+        while (attemptsUsed < 5) {
+            int y = random.nextInt(10) + 1; // random 1–10
+            computerGuesses.add(y);
+
+            if (x > y) {
+                System.out.println("The computer's " + compick + " choice was " + y + ", which is too low.");
+            } else if (x < y) {
+                System.out.println("The computer's " + compick + " choice was " + y + ", which is too high.");
+            } else {
+                // Correct
+                if (attemptNumber == 1) {
+                    System.out.println("\n      The computer guessed your number of " + y + " on its first attempt.");
+                } else {
+                    System.out.println("\n      The computer guessed your number of " + y + " in " + attemptNumber + " attempts.");
+                }
+                System.out.println("\n         The computer's guesses were : " + computerGuesses);
+                System.out.println();
+                pressEnterToContinue();
+                return;
+            }
+
+            attemptNumber++;
+            attemptsUsed++;
+            compick = ordinalWord(attemptsUsed);
+        }
+
+        // Failed after 5 attempts
+        System.out.println("\nThe computer has used-up all 5 attempts to guess your number and it didn't!\n");
+        System.out.println("            Your number was " + x + "\n");
+        System.out.println("    The computer's guesses were: " + computerGuesses + "\n");
+        pressEnterToContinue();
+    }
+
+    /**
+     * Converts attempt count into ordinal words (second, third, etc.)
+     * This mirrors your Python compick updates.
+     */
+    private static String ordinalWord(int attemptsUsedSoFar) {
+        return switch (attemptsUsedSoFar) {
+            case 1 -> "second";
+            case 2 -> "third";
+            case 3 -> "fourth";
+            case 4 -> "fifth";
+            default -> "first";
+        };
+    }
+
+    // ============================================================
+    // OPTION 3: Odd/Even checker (simple: check one number)
+    // ============================================================
+    private static void option3_OddEven() {
+        System.out.println("\nThis section will tell you if a number is an even or an odd number\n");
+
+        System.out.print("Enter the number you'd like to check: ");
+        String raw = input.nextLine().trim();
+        Integer x = tryParseInt(raw);
+
+        if (x == null) {
+            System.out.println("\nThat is not a valid input.\n");
+            pressEnterToContinue();
+            return;
+        }
+
+        if (x % 2 == 0) {
+            System.out.println("\nYour number is an even number");
+        } else {
+            System.out.println("\nYour number is an odd number");
+        }
+
+        System.out.println();
+        pressEnterToContinue();
+    }
+
+    // ============================================================
+    // Helpers
+    // ============================================================
+    private static Integer tryParseInt(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static void pressEnterToContinue() {
+        System.out.print("Press Enter to continue...");
+        input.nextLine();
+    }
+}
+
+/**
+ * ============================================================
+ * GuessGame Class (OOP requirement)
+ * ============================================================
+ * - Stores a secret number (1–10)
+ * - Stores maxAttempts (5)
+ * - Tracks user guesses in an ArrayList
+ * - Provides makeGuess() to return "Too low", "Too high", or "Correct"
+ * - Uses private fields + getters (encapsulation)
+ */
+class GuessGame {
+
+    private int secretNumber;
+    private int maxAttempts;
+    private ArrayList<Integer> guesses;
+    private ArrayList<String> rawEntries; // optional: store non-numeric inputs, like Python did
+
+    public GuessGame(int maxAttempts) {
+        this.maxAttempts = maxAttempts;
+        this.guesses = new ArrayList<>();
+        this.rawEntries = new ArrayList<>();
+
+        Random rand = new Random();
+        this.secretNumber = rand.nextInt(10) + 1; // 1–10
+    }
+
+    /**
+     * Records a guess and returns a hint.
+     */
+    public String makeGuess(int guess) {
+        guesses.add(guess);
+
+        if (guess < secretNumber) return "Too low";
+        if (guess > secretNumber) return "Too high";
+        return "Correct";
+    }
+
+    /**
+     * Optional helper to record a numeric guess even if it was out of range.
+     */
+    public void addGuess(int guess) {
+        guesses.add(guess);
+    }
+
+    /**
+     * Optional helper to store raw non-numeric input strings.
+     */
+    public void addRawEntry(String entry) {
+        rawEntries.add(entry);
+    }
+
+    public int getSecretNumber() {
+        return secretNumber;
+    }
+
+    public int getMaxAttempts() {
+        return maxAttempts;
+    }
+
+    public ArrayList<Integer> getGuesses() {
+        return guesses;
+    }
+
+    public ArrayList<String> getRawEntries() {
+        return rawEntries;
+    }
+}
